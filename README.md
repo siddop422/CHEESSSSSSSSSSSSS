@@ -15,7 +15,9 @@ A native Windows chess game written in Rust. Made by Sidd.
 
 ## Windows download
 
-Open the latest GitHub Release and download `CHEESSSSSSSSSSSSS-Windows-x64.exe`.
+[Open the latest release](https://github.com/siddop422/CHEESSSSSSSSSSSSS/releases/latest) and download `CHEESSSSSSSSSSSSS-Windows-x64.exe`.
+
+[Build status and manual build trigger](https://github.com/siddop422/CHEESSSSSSSSSSSSS/actions/workflows/windows-release.yml).
 
 ## Build from source
 
