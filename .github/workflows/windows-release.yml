@@ -22,6 +22,9 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
 
+      - name: Run chess engine tests
+        run: cargo test --release
+
       - name: Compile release executable
         run: cargo build --release
 
@@ -39,7 +42,7 @@ jobs:
 
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/main'
-        uses: ncipollo/release-action@v1
+        uses: ncipollo/release-action@v1.20.0
         with:
           tag: v0.1.${{ github.run_number }}
           name: CHEESSSSSSSSSSSSS v0.1.${{ github.run_number }}
