@@ -1,0 +1,50 @@
+name: Windows build and release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Compile release executable
+        run: cargo build --release
+
+      - name: Rename executable for download
+        shell: pwsh
+        run: Copy-Item "target/release/cheessssssssssss.exe" "CHEESSSSSSSSSSSSS-Windows-x64.exe"
+
+      - name: Keep build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CHEESSSSSSSSSSSSS-Windows-x64
+          path: CHEESSSSSSSSSSSSS-Windows-x64.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: ncipollo/release-action@v1
+        with:
+          tag: v0.1.${{ github.run_number }}
+          name: CHEESSSSSSSSSSSSS v0.1.${{ github.run_number }}
+          commit: ${{ github.sha }}
+          artifacts: CHEESSSSSSSSSSSSS-Windows-x64.exe
+          artifactErrorsFailBuild: true
+          generateReleaseNotes: true
+          makeLatest: true
