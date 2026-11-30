@@ -136,6 +136,8 @@ struct ChessApp {
     positions: Vec<Board>,
     san_moves: Vec<String>,
     last_move: Option<ChessMove>,
+    halfmove_clock: u16,
+    halfmove_history: Vec<u16>,
     selected: Option<Square>,
     legal_targets: Vec<Square>,
     pending_promotion: Option<(Square, Square)>,
@@ -182,6 +184,8 @@ impl ChessApp {
             positions: vec![Board::default()],
             san_moves: Vec::new(),
             last_move: None,
+            halfmove_clock: 0,
+            halfmove_history: vec![0],
             selected: None,
             legal_targets: Vec::new(),
             pending_promotion: None,
@@ -210,6 +214,9 @@ impl ChessApp {
         self.positions.push(self.board);
         self.san_moves.clear();
         self.last_move = None;
+        self.halfmove_clock = 0;
+        self.halfmove_history.clear();
+        self.halfmove_history.push(0);
         self.selected = None;
         self.legal_targets.clear();
         self.pending_promotion = None;
@@ -257,6 +264,18 @@ impl ChessApp {
         } else {
             "Choose a move"
         };
+        if self.halfmove_clock >= 100 {
+            self.game_over = true;
+            self.status_message = "Draw by the 50-move rule.".to_owned();
+            return;
+        }
+        let current_hash = self.board.get_hash();
+        let repetitions = self.positions.iter().filter(|position| position.get_hash() == current_hash).count();
+        if repetitions >= 3 {
+            self.game_over = true;
+            self.status_message = "Draw by threefold repetition.".to_owned();
+            return;
+        }
         self.status_message = if in_check {
             format!("{} to move — check!", side)
         } else {
@@ -269,6 +288,15 @@ impl ChessApp {
             return;
         }
         let san = san_for(&self.board, mv);
+        let moving_piece = self.board.piece_on(mv.get_source()).unwrap_or(Piece::Pawn);
+        let is_capture = self.board.piece_on(mv.get_dest()).is_some()
+            || (moving_piece == Piece::Pawn && mv.get_source().get_file() != mv.get_dest().get_file());
+        self.halfmove_clock = if moving_piece == Piece::Pawn || is_capture {
+            0
+        } else {
+            self.halfmove_clock.saturating_add(1)
+        };
+        self.halfmove_history.push(self.halfmove_clock);
         self.board = self.board.make_move_new(mv);
         self.san_moves.push(san);
         self.last_move = Some(mv);
@@ -293,7 +321,9 @@ impl ChessApp {
         for _ in 0..count.min(self.san_moves.len()) {
             self.san_moves.pop();
             self.positions.pop();
+            self.halfmove_history.pop();
         }
+        self.halfmove_clock = *self.halfmove_history.last().unwrap_or(&0);
         self.board = *self.positions.last().unwrap_or(&Board::default());
         self.last_move = None;
         self.selected = None;
@@ -409,6 +439,7 @@ impl ChessApp {
             BoardStatus::Stalemate => "1/2-1/2",
             BoardStatus::Ongoing if self.remaining[0] <= 0.0 && self.time_control != TimeControl::Off => "0-1",
             BoardStatus::Ongoing if self.remaining[1] <= 0.0 && self.time_control != TimeControl::Off => "1-0",
+            BoardStatus::Ongoing if self.game_over && self.status_message.starts_with("Draw") => "1/2-1/2",
             BoardStatus::Ongoing => "*",
         };
         let mut text = format!(
