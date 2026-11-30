@@ -135,6 +135,7 @@ struct ChessApp {
     board: Board,
     positions: Vec<Board>,
     san_moves: Vec<String>,
+    last_move: Option<ChessMove>,
     selected: Option<Square>,
     legal_targets: Vec<Square>,
     pending_promotion: Option<(Square, Square)>,
@@ -180,6 +181,7 @@ impl ChessApp {
             board: Board::default(),
             positions: vec![Board::default()],
             san_moves: Vec::new(),
+            last_move: None,
             selected: None,
             legal_targets: Vec::new(),
             pending_promotion: None,
@@ -207,6 +209,7 @@ impl ChessApp {
         self.positions.clear();
         self.positions.push(self.board);
         self.san_moves.clear();
+        self.last_move = None;
         self.selected = None;
         self.legal_targets.clear();
         self.pending_promotion = None;
@@ -268,6 +271,7 @@ impl ChessApp {
         let san = san_for(&self.board, mv);
         self.board = self.board.make_move_new(mv);
         self.san_moves.push(san);
+        self.last_move = Some(mv);
         self.positions.push(self.board);
         self.selected = None;
         self.legal_targets.clear();
@@ -291,6 +295,7 @@ impl ChessApp {
             self.positions.pop();
         }
         self.board = *self.positions.last().unwrap_or(&Board::default());
+        self.last_move = None;
         self.selected = None;
         self.legal_targets.clear();
         self.pending_promotion = None;
@@ -391,12 +396,8 @@ impl ChessApp {
         self.remaining[index] = (self.remaining[index] - elapsed).max(0.0);
         if self.remaining[index] <= 0.0 {
             self.game_over = true;
-            let loser = if index == 0 { "White" } else { "Black" };
             let winner = if index == 0 { "Black" } else { "White" };
             self.status_message = format!("Time expired — {} wins on time.", winner);
-            if self.mode == GameMode::Computer && winner == "Black" && self.human_color == ChessColor::White {
-                self.status_message = format!("Time expired — {} wins on time.", loser);
-            }
         }
     }
 
@@ -428,7 +429,7 @@ impl ChessApp {
     fn draw_board(&mut self, ui: &mut egui::Ui, rect: Rect) {
         let painter = ui.painter();
         let cell = rect.width() / 8.0;
-        let (light, dark, highlight) = self.board_theme.colors();
+        let (light, dark, _highlight) = self.board_theme.colors();
         painter.rect_filled(rect, 5.0, dark);
 
         for row in 0..8 {
@@ -444,10 +445,8 @@ impl ChessApp {
                 let base = if is_light { light } else { dark };
                 painter.rect_filled(square_rect, 0.0, base);
 
-                if self.positions.len() > 1 {
-                    if let Some(last) = self.san_moves.last() {
-                        let _ = last;
-                    }
+                if self.last_move.map(|mv| mv.get_source() == square || mv.get_dest() == square).unwrap_or(false) {
+                    painter.rect_filled(square_rect, 0.0, Color32::from_rgba_unmultiplied(236, 198, 72, 72));
                 }
                 if self.selected == Some(square) {
                     painter.rect_filled(square_rect, 0.0, Color32::from_rgba_unmultiplied(246, 214, 86, 105));
@@ -1000,4 +999,31 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(|cc| Ok(Box::new(ChessApp::new(cc)))),
     )
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn initial_position_has_twenty_legal_moves() {
+        assert_eq!(MoveGen::new_legal(&Board::default()).count(), 20);
+    }
+
+    #[test]
+    fn e4_is_formatted_as_san_and_changes_turn() {
+        let board = Board::default();
+        let mv = ChessMove::new(Square::E2, Square::E4, None);
+        assert!(board.legal(mv));
+        assert_eq!(san_for(&board, mv), "e4");
+        assert_eq!(board.make_move_new(mv).side_to_move(), ChessColor::Black);
+    }
+
+    #[test]
+    fn engine_returns_a_legal_move() {
+        let board = Board::default();
+        let mv = choose_move(board, Difficulty::Easy).expect("initial position has legal moves");
+        assert!(board.legal(mv));
+    }
 }
