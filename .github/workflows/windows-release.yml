@@ -42,7 +42,7 @@ jobs:
 
       - name: Publish GitHub Release
         if: github.ref == 'refs/heads/main'
-        uses: ncipollo/release-action@v1.20.0
+        uses: ncipollo/release-action@v1.21.0
         with:
           tag: v0.1.${{ github.run_number }}
           name: CHEESSSSSSSSSSSSS v0.1.${{ github.run_number }}
