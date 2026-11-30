@@ -396,7 +396,7 @@ impl ChessApp {
     fn poll_ai(&mut self) {
         let result = match self.ai_receiver.as_ref() {
             Some(rx) => match rx.try_recv() {
-                Ok(mv) => Some(Some(mv)),
+                Ok(mv) => Some(mv),
                 Err(TryRecvError::Disconnected) => Some(None),
                 Err(TryRecvError::Empty) => None,
             },
@@ -1020,8 +1020,8 @@ fn clock_text(seconds: f32, control: TimeControl) -> String {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1160.0, 790.0])
-            .with_min_inner_size([900.0, 650.0])
+            .with_inner_size([1080.0, 700.0])
+            .with_min_inner_size([780.0, 560.0])
             .with_title(APP_NAME),
         ..Default::default()
     };
